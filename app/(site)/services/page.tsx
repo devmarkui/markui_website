@@ -5,9 +5,9 @@ import { getServicesWithTopWork, getSettings } from "@/lib/db";
 import { applyVaultLinks, servicePortfolioUrl } from "@/lib/vault/main-site";
 
 export const metadata: Metadata = {
-  title: "Services · Mark UI",
+  title: "Digital, Design & Media Services in Sri Lanka · Mark UI",
   description:
-    "Digital marketing, multimedia production, graphic design, photography, web development, software and event services from Mark UI.",
+    "Digital marketing, multimedia production, graphic design, photography, web development, software and event services from Mark UI, a creative technology studio in Colombo, Sri Lanka.",
 };
 
 export default async function ServicesPage() {

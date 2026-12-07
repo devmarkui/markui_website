@@ -12,8 +12,19 @@ import { LOGIN_PATH, SESSION_COOKIE, verifyToken } from "@/lib/auth-token";
  * through: a signed cookie can still be stale after a password change, which
  * only the page's own check can tell, so the page does the redirect.
  */
+/**
+ * Spam URLs from before this site (/?goods/123, /?sitemap-45.xml, /?itemlist…)
+ * that Googlebot still crawls by the hundred. The homepage answered them with
+ * a 200, so 410 tells Google they are gone for good and to stop asking. Our own
+ * query strings (?call=1, ?utm_…, ?_rsc=…) never have a "/" in the first key.
+ */
+const JUNK_QUERY = /^\?(?:[^=&]*\/|sitemap[^&]*\.xml|itemlist)/;
+
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (!pathname.startsWith("/admin")) {
+    return JUNK_QUERY.test(search) ? new NextResponse(null, { status: 410 }) : NextResponse.next();
+  }
   if (pathname === LOGIN_PATH) return NextResponse.next();
 
   const session = verifyToken(request.cookies.get(SESSION_COOKIE)?.value);
@@ -27,5 +38,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/", "/index.php", "/admin", "/admin/:path*"],
 };

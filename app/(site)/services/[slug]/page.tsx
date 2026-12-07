@@ -25,7 +25,8 @@ export async function generateMetadata(
   if (!service) return { title: "Service not found · Mark UI" };
 
   return {
-    title: `${service.name} · Mark UI`,
+    // The location is what people search with ("web design sri lanka"), so it goes in every title.
+    title: `${service.name} in Sri Lanka · Mark UI`,
     description: service.shortDescription,
   };
 }
