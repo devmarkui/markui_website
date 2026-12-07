@@ -18,7 +18,8 @@ import { LOGIN_PATH, SESSION_COOKIE, verifyToken } from "@/lib/auth-token";
  * a 200, so 410 tells Google they are gone for good and to stop asking. Our own
  * query strings (?call=1, ?utm_…, ?_rsc=…) never have a "/" in the first key.
  */
-const JUNK_QUERY = /^\?(?:[^=&]*\/|sitemap[^&]*\.xml|itemlist)/;
+// nextUrl.search arrives re-encoded ("/" as %2F), so both spellings are matched.
+const JUNK_QUERY = /^\?(?:[^=&]*(?:\/|%2F)|sitemap[^&]*\.xml|itemlist)/i;
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
