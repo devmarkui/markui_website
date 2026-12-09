@@ -67,21 +67,25 @@ function toProject(r: Row): VaultProject {
 
 // ─── Projects ────────────────────────────────────────────────────────────────
 
+// Whole project rows are sorted here, never with ORDER BY: MySQL 8 copies each row, big `blocks` JSON
+// included, into its 256 KB sort buffer, and a project with ~800 photos fails with ER_OUT_OF_SORTMEMORY.
+const dashboardOrder = (a: VaultProject, b: VaultProject) => a.order - b.order || b.createdAt.localeCompare(a.createdAt);
+
 /** Every project, in the order set in the dashboard. */
 export async function listVaultProjects(): Promise<VaultProject[]> {
   return withClient(async (c) => {
-    const [rows] = await c.query<Row[]>("SELECT * FROM vault_projects ORDER BY sort_order, created_at DESC");
-    return rows.map(toProject);
+    const [rows] = await c.query<Row[]>("SELECT * FROM vault_projects");
+    return rows.map(toProject).sort(dashboardOrder);
   });
 }
 
 /** What the Vault's front page lists: published only, featured first. */
 export async function listPublishedVaultProjects(): Promise<VaultProject[]> {
   return withClient(async (c) => {
-    const [rows] = await c.query<Row[]>(
-      "SELECT * FROM vault_projects WHERE status = 'published' ORDER BY featured DESC, sort_order, created_at DESC",
-    );
-    return rows.map(toProject);
+    const [rows] = await c.query<Row[]>("SELECT * FROM vault_projects WHERE status = 'published'");
+    return rows
+      .map(toProject)
+      .sort((a, b) => Number(b.featured) - Number(a.featured) || dashboardOrder(a, b));
   });
 }
 
@@ -106,10 +110,13 @@ export async function findVaultProjectBySlug(
       [slug],
     );
     if (rows[0]) return { project: toProject(rows[0]), moved: false };
-    const [old] = await c.query<Row[]>(
-      "SELECT * FROM vault_projects WHERE JSON_CONTAINS(previous_slugs, JSON_QUOTE(?)) AND status <> 'draft' ORDER BY updated_at DESC LIMIT 1",
+    // Sort ids only (see dashboardOrder), then fetch the one row.
+    const [[newest]] = await c.query<Row[]>(
+      "SELECT id FROM vault_projects WHERE JSON_CONTAINS(previous_slugs, JSON_QUOTE(?)) AND status <> 'draft' ORDER BY updated_at DESC LIMIT 1",
       [slug],
     );
+    if (!newest) return null;
+    const [old] = await c.query<Row[]>("SELECT * FROM vault_projects WHERE id = ?", [newest.id]);
     return old[0] ? { project: toProject(old[0]), moved: true } : null;
   });
 }
