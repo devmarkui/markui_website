@@ -183,7 +183,8 @@ export function sanitizeBlock(input: unknown): VaultBlock | null {
         layout: oneOf(input.layout, ["slideshow", "masonry", "filmstrip", "grid"] as const, "slideshow"),
         source: oneOf(input.source, GALLERY_SOURCES, "uploads"),
         url: httpsUrl(input.url),
-        items: list(input.items, 400)
+        // Same ceiling as Drive/Photos albums (remote.ts MAX_ITEMS); was 400, which silently dropped photos on save.
+        items: list(input.items, 2000)
           .filter(isObj)
           .map((item) => ({ id: id(item.id), media: mediaRef(item.media), caption: line(item.caption, 300) }))
           .filter((item): item is { id: string; media: MediaRef; caption: string } => item.media !== null),
